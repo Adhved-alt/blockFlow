@@ -1,0 +1,52 @@
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+model User {
+  id        String     @id @default(uuid())
+  email     String     @unique
+  name      String?
+  avatar    String?
+  workflows Workflow[]
+  createdAt DateTime   @default(now())
+}
+
+model Workflow {
+  id        String        @id @default(uuid())
+  name      String
+  nodes     Json          // Array of BlockNode
+  edges     Json          // Array of WorkflowEdge
+  userId    String
+  user      User          @relation(fields: [userId], references: [id], onDelete: Cascade)
+  runs      WorkflowRun[]
+  createdAt DateTime      @default(now())
+  updatedAt DateTime      @updatedAt
+}
+
+model WorkflowRun {
+  id         String    @id @default(uuid())
+  workflowId String
+  workflow   Workflow  @relation(fields: [workflowId], references: [id], onDelete: Cascade)
+  startedAt  DateTime  @default(now())
+  durationMs Int
+  status     String    // "success" | "failed"
+  steps      RunStep[]
+}
+
+model RunStep {
+  id            String      @id @default(uuid())
+  workflowRunId String
+  workflowRun   WorkflowRun @relation(fields: [workflowRunId], references: [id], onDelete: Cascade)
+  nodeId        String
+  blockType     String
+  input         Json
+  output        Json
+  durationMs    Int
+  status        String      // "success" | "failed"
+  error         String?
+}
